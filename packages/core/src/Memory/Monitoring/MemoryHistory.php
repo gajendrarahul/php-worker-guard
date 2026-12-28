@@ -50,6 +50,16 @@ final class MemoryHistory implements Countable
     }
 
     /**
+     * Replaces the newest sample after its memory was measured again.
+     */
+    public function replaceNewest(MemorySample $sample): void
+    {
+        array_pop($this->samples);
+        $this->samples[] = $sample;
+        $this->trend->correctNewest($sample);
+    }
+
+    /**
      * Returns the samples with the least memory from equal parts of the worker's life, oldest first.
      *
      * @return list<MemorySample>

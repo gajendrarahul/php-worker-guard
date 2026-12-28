@@ -60,6 +60,18 @@ final class MemoryTrend
     }
 
     /**
+     * Takes a second, lower measurement of the newest request into account.
+     */
+    public function correctNewest(MemorySample $sample): void
+    {
+        $newest = array_pop($this->blocks);
+
+        if ($newest !== null) {
+            $this->blocks[] = $this->lowest($newest, $sample);
+        }
+    }
+
+    /**
      * Returns the lowest sample of each block, oldest first. The last block can be incomplete.
      *
      * @return list<MemorySample>

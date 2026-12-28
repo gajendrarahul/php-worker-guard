@@ -64,6 +64,19 @@ final class MemoryCollector
     }
 
     /**
+     * Returns the sample with a new last reading.
+     */
+    public function measureAgain(MemorySample $sample): MemorySample
+    {
+        return new MemorySample(
+            $sample->requestNumber,
+            $sample->before,
+            $sample->afterApplication,
+            $this->provider->snapshot(),
+        );
+    }
+
+    /**
      * Forgets the readings of an unfinished request.
      */
     public function discard(): void

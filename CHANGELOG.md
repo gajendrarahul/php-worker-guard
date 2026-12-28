@@ -5,6 +5,7 @@
 ### Fixed
 
 - Slow leaks were never reported, however much memory they took in total. The guard now follows each worker's whole life.
+- Reference cycles that PHP had not freed yet were reported as leaks. The guard now collects them and measures again before it reports growth.
 
 ## 0.1.0 - 2026-12-28
 

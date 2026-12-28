@@ -12,7 +12,9 @@ use PHPWorkerGuard\DTO\MemoryPattern;
 use PHPWorkerGuard\DTO\RequestMemoryReport;
 use PHPWorkerGuard\DTO\Severity;
 use PHPWorkerGuard\Tests\Fixtures\CallbackResetter;
+use PHPWorkerGuard\Tests\Fixtures\FakeMemory;
 use PHPWorkerGuard\WorkerGuard;
+use stdClass;
 
 /**
  * Runs workers that really hold on to memory, measured with PHP's own counters.
@@ -70,6 +72,38 @@ final class LeakDetectionTest extends TestCase
         self::assertSame(0, $guard->context()->statistics->warnings());
     }
 
+    public function testDoesNotMistakeUncollectedCyclesForALeak(): void
+    {
+        $guard = self::guard();
+        gc_collect_cycles();
+
+        $this->serve($guard, static function (): void {
+            $first = new stdClass();
+            $first->self = $first;
+            $first->data = str_repeat('x', 64 * self::KIB);
+        }, 300);
+
+        self::assertSame(0, $guard->context()->statistics->warnings());
+        self::assertSame(0, $guard->context()->statistics->criticals());
+    }
+
+    public function testAWorkerThatLeaksDoesNotCollectGarbageAfterEveryRequest(): void
+    {
+        $memory = new FakeMemory();
+        $guard = WorkerGuard::create(
+            new WorkerGuardConfig(sampleSize: 20, growthThresholdBytes: 10_000),
+            memory: $memory,
+            peak: $memory,
+        );
+
+        $this->serve($guard, static fn () => $memory->allocate(1_000), 100);
+        $extraReadings = $memory->readings - 3 * 100;
+
+        self::assertGreaterThan(50, $guard->context()->statistics->warnings());
+        self::assertGreaterThan(0, $extraReadings);
+        self::assertLessThanOrEqual(10, $extraReadings);
+    }
+
     public function testDoesNotMistakeAWarmCacheForALeak(): void
     {
         $guard = self::guard();
@@ -90,7 +124,7 @@ final class LeakDetectionTest extends TestCase
     }
 
     /**
-     * @param Closure(): void $application
+     * @param Closure(): mixed $application
      */
     private function serve(WorkerGuard $guard, Closure $application, int $requests = 40): RequestMemoryReport
     {

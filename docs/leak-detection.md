@@ -21,6 +21,10 @@ The guard looks at two periods: the recent requests, as many as `sample_size`, a
 
 Growth is judged once the worker has served `sample_size` requests, because until then warming up looks the same as a leak. The exception is growth that has already reached `critical_threshold`: it counts from 8 samples, so a fast leak is not missed.
 
+## Garbage that PHP has not freed yet
+
+Objects that refer to each other stay in memory until PHP's garbage collector runs, sometimes for hundreds of requests. Before the guard reports growth, it runs the collector and measures again, so this is not mistaken for a leak. It does so only when growth is suspected, after the response, and at most once per half of `sample_size` requests.
+
 ## When a leak is found
 
 Any steady leak is found once it adds up. Growth is measured from the first part of a period to its last, so the warning comes when the worker has gained about:
@@ -40,7 +44,6 @@ Two cases can go unnoticed:
 
 1. Check which resetters ran, and whether any failed.
 2. Look for services, static properties and caches that keep data between requests, and register a [resetter](state-resetters.md) for each.
-3. Turn on `garbage_collection`. If the growth stops, the memory was held by reference cycles that PHP would have freed later.
 
 A warning repeats on every request while the growth continues.
 

@@ -14,6 +14,7 @@ use PHPWorkerGuard\Contracts\RequestLifecycle;
 use PHPWorkerGuard\DTO\GuardFailure;
 use PHPWorkerGuard\DTO\LifecycleState;
 use PHPWorkerGuard\DTO\MemoryAnalysis;
+use PHPWorkerGuard\DTO\MemoryPattern;
 use PHPWorkerGuard\DTO\MemorySample;
 use PHPWorkerGuard\DTO\RequestMemoryReport;
 use PHPWorkerGuard\DTO\ResetContext;
@@ -40,6 +41,8 @@ use Throwable;
 final class WorkerRequestLifecycle implements RequestLifecycle
 {
     private ?int $startedAt = null;
+
+    private ?int $garbageCollectedAt = null;
 
     /** @var list<GuardFailure> */
     private array $failures = [];
@@ -133,7 +136,18 @@ final class WorkerRequestLifecycle implements RequestLifecycle
             : null;
 
         // Events wait until here, so subscribers cannot disturb the readings.
-        $analysis = $sample === null ? null : $this->analyze($sample);
+        $analysis = null;
+
+        if ($sample !== null) {
+            $this->context->history->record($sample);
+            $analysis = $this->analyze();
+
+            if ($analysis !== null && $this->shouldRuleOutGarbage($analysis)) {
+                $sample = $this->measureWithoutGarbage($sample);
+                $analysis = $this->analyze();
+            }
+        }
+
         $report = $this->report($sample, $duration, $analysis, $resets, $exceptionClass);
         $this->dispatchOutcome($report);
 
@@ -167,9 +181,44 @@ final class WorkerRequestLifecycle implements RequestLifecycle
             ?? new ResetReport();
     }
 
-    private function analyze(MemorySample $sample): ?MemoryAnalysis
+    /**
+     * PHP frees reference cycles only now and then, and until it does they look like a leak.
+     *
+     * Collecting them can be slow, so a worker that really leaks does it once per half history at most.
+     */
+    private function shouldRuleOutGarbage(MemoryAnalysis $analysis): bool
     {
-        $this->context->history->record($sample);
+        $growing = in_array(MemoryPattern::SustainedGrowth, $analysis->patterns, true)
+            || in_array(MemoryPattern::PersistentAllocatedGrowth, $analysis->patterns, true);
+        $interval = intdiv($this->context->config->sampleSize, 2);
+
+        return $growing && !$this->context->config->collectGarbage && (
+            $this->garbageCollectedAt === null
+            || $this->context->requestCount() - $this->garbageCollectedAt >= $interval
+        );
+    }
+
+    private function measureWithoutGarbage(MemorySample $sample): MemorySample
+    {
+        $this->garbageCollectedAt = $this->context->requestCount();
+        $measured = $this->attempt('memory', function () use ($sample): MemorySample {
+            gc_collect_cycles();
+            gc_mem_caches();
+
+            return $this->collector->measureAgain($sample);
+        });
+
+        if ($measured === null) {
+            return $sample;
+        }
+
+        $this->context->history->replaceNewest($measured);
+
+        return $measured;
+    }
+
+    private function analyze(): ?MemoryAnalysis
+    {
         $analyzer = $this->analyzer;
 
         return $analyzer === null ? null : $this->attempt('analyzer', function () use ($analyzer): MemoryAnalysis {
