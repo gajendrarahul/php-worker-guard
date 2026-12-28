@@ -35,6 +35,8 @@ final readonly class ReportFormatter
                 'metric' => $report->analysis->metric->value,
                 'sample_count' => $report->analysis->sampleCount,
                 'net_growth_bytes' => $report->analysis->netGrowthBytes,
+                'growth_bytes' => $report->analysis->growthBytes,
+                'growth_requests' => $report->analysis->growthRequests,
                 'patterns' => array_map(
                     static fn (MemoryPattern $pattern): string => $pattern->value,
                     $report->analysis->patterns,

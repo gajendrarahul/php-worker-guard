@@ -7,6 +7,15 @@
 - Slow leaks were never reported, however much memory they took in total. The guard now follows each worker's whole life.
 - Reference cycles that PHP had not freed yet were reported as leaks. The guard now collects them and measures again before it reports growth.
 
+### Changed
+
+- Log messages say why there is a warning, and reports contain `growth_bytes` and `growth_requests`.
+- `worker-guard:diagnose` shows how much a leaking worker grows before it is reported.
+
+### Added
+
+- `LongTermAnalyzer`, for custom analyzers that judge a worker's whole life.
+
 ## 0.1.0 - 2026-12-28
 
 ### Added

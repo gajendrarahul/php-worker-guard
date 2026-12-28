@@ -46,6 +46,8 @@ final class ReportingTest extends TestCase
                 'metric' => 'used',
                 'sample_count' => 3,
                 'net_growth_bytes' => 77,
+                'growth_bytes' => 33 * 1024 ** 2,
+                'growth_requests' => 400,
                 'patterns' => ['sustained_growth'],
             ],
             'resetters' => [
@@ -128,10 +130,32 @@ final class ReportingTest extends TestCase
 
         self::assertSame(
             'Worker worker-1 finished request 3 in 2.5 ms: +2.0 KiB retained, '
-            . '1 resetter failure(s), 1 guard failure(s).',
+            . '1 resetter failure(s), 1 guard failure(s). Possible leak: memory grew by 33.0 MiB over 400 requests.',
             $logger->records[0]['message'],
         );
         self::assertStringContainsString('memory not measured', $logger->records[1]['message']);
+    }
+
+    public function testLogMessageNamesTheSizeOfAnAbnormalRequest(): void
+    {
+        $logger = new RecordingLogger();
+        $level = new MemorySnapshot(0, 0, 0, 0);
+        $finished = new MemorySnapshot(0, 0, 12 * 1024 ** 2, 0);
+        $patterns = [MemoryPattern::AbnormalRequestAllocation];
+
+        (new LogReporter($logger->log(...)))->report(new RequestMemoryReport(
+            'worker-1',
+            1,
+            new MemorySample(1, $level, $finished, $finished),
+            0,
+            new MemoryAnalysis(Severity::Warning, MemoryMetric::Used, 1, 0, $patterns),
+            new ResetReport(),
+        ));
+
+        self::assertStringEndsWith(
+            '0 guard failure(s). This request needed 12.0 MiB at its peak.',
+            $logger->records[0]['message'],
+        );
     }
 
     private static function fullReport(): RequestMemoryReport
@@ -146,7 +170,15 @@ final class ReportingTest extends TestCase
                 new MemorySnapshot(2148, 200, 6100, 200),
             ),
             2_500_000,
-            new MemoryAnalysis(Severity::Warning, MemoryMetric::Used, 3, 77, [MemoryPattern::SustainedGrowth]),
+            new MemoryAnalysis(
+                Severity::Warning,
+                MemoryMetric::Used,
+                3,
+                77,
+                [MemoryPattern::SustainedGrowth],
+                33 * 1024 ** 2,
+                400,
+            ),
             new ResetReport([
                 ResetResult::succeeded('a', 5),
                 ResetResult::failed('b', 6, new RuntimeException('broken')),

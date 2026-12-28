@@ -7,6 +7,7 @@ namespace PHPWorkerGuard\Reporting;
 use Closure;
 use PHPWorkerGuard\Contracts\DiagnosticReporter;
 use PHPWorkerGuard\DTO\MemoryMetric;
+use PHPWorkerGuard\DTO\MemoryPattern;
 use PHPWorkerGuard\DTO\RequestMemoryReport;
 use PHPWorkerGuard\DTO\Severity;
 
@@ -57,6 +58,36 @@ final readonly class LogReporter implements DiagnosticReporter
             $retained === null ? 'memory not measured' : sprintf('%+.1f KiB retained', $retained / 1024),
             count($report->resets->failures()),
             count($report->guardFailures),
-        );
+        ) . $this->reason($report);
+    }
+
+    /**
+     * Says in words what the analysis warns about.
+     */
+    private function reason(RequestMemoryReport $report): string
+    {
+        $analysis = $report->analysis;
+
+        if ($analysis === null) {
+            return '';
+        }
+
+        $reason = '';
+
+        if ($analysis->growthBytes !== null) {
+            $reason .= sprintf(
+                ' Possible leak: memory grew by %.1f MiB over %d requests.',
+                $analysis->growthBytes / 1024 ** 2,
+                $analysis->growthRequests ?? 0,
+            );
+        }
+
+        $peak = $report->sample?->applicationPeakIncrease($analysis->metric);
+
+        if ($peak !== null && in_array(MemoryPattern::AbnormalRequestAllocation, $analysis->patterns, true)) {
+            $reason .= sprintf(' This request needed %.1f MiB at its peak.', $peak / 1024 ** 2);
+        }
+
+        return $reason;
     }
 }
