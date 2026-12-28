@@ -10,7 +10,7 @@
         "illuminate/contracts": "^12.0 || ^13.0",
         "illuminate/log": "^12.0 || ^13.0",
         "illuminate/support": "^12.0 || ^13.0",
-        "laravel/octane": "^2.24",
+        "laravel/octane": "^2.27",
         "php-worker-guard/core": "^0.1"
     },
     "require-dev": {

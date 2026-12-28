@@ -2673,14 +2673,14 @@
             "dist": {
                 "type": "path",
                 "url": "packages/laravel-octane",
-                "reference": "31a292dcbb6a42ca75961285bf8e0cdebc7b6afd"
+                "reference": "2682a89719ce8cc35d89ae2bdc0784857e2b78d9"
             },
             "require": {
                 "illuminate/console": "^12.0 || ^13.0",
                 "illuminate/contracts": "^12.0 || ^13.0",
                 "illuminate/log": "^12.0 || ^13.0",
                 "illuminate/support": "^12.0 || ^13.0",
-                "laravel/octane": "^2.24",
+                "laravel/octane": "^2.27",
                 "php": "^8.2",
                 "php-worker-guard/core": "^0.1"
             },
