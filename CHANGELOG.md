@@ -11,3 +11,4 @@
 - `ThresholdMemoryAnalyzer`, `MemoryStatistics`, worker statistics, and options for thresholds and the analyzed metric (Milestone 5).
 - `php-worker-guard/frankenphp`: adapter for FrankenPHP worker mode, tested against real servers (Milestone 6).
 - `php-worker-guard/laravel-octane`: adapter for Laravel Octane, with configuration, logging and the `worker-guard:diagnose` command (Milestone 7).
+- Benchmark, examples, continuous integration and release instructions (Milestone 8).

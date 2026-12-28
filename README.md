@@ -22,7 +22,9 @@ try {
 }
 ```
 
-Documentation: [lifecycle](docs/lifecycle.md), [configuration](docs/configuration.md), [state resetters](docs/state-resetters.md), [leak detection](docs/leak-detection.md), [memory monitoring](docs/memory-monitoring.md), [FrankenPHP](docs/frankenphp.md), [Laravel Octane](docs/laravel-octane.md).
+Documentation: [lifecycle](docs/lifecycle.md), [configuration](docs/configuration.md), [state resetters](docs/state-resetters.md), [leak detection](docs/leak-detection.md), [memory monitoring](docs/memory-monitoring.md), [FrankenPHP](docs/frankenphp.md), [Laravel Octane](docs/laravel-octane.md), [performance](docs/performance.md). Runnable examples are in [`examples`](examples).
+
+The packages are not on Packagist yet.
 
 ## Packages
 
@@ -51,4 +53,7 @@ composer install
 composer ci      # validate, code style, PHPStan, PHPUnit
 composer test:runtime  # tests against real servers, needs Docker
 composer format  # fix code style
+composer benchmark  # time added per request
 ```
+
+See [contributing](CONTRIBUTING.md), [security](SECURITY.md) and [releasing](docs/releasing.md).
