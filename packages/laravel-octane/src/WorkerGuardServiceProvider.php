@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace PHPWorkerGuard\LaravelOctane;
 
+use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Octane\Events\WorkerStarting;
 use PHPWorkerGuard\WorkerGuard;
 
 /**
@@ -27,10 +29,16 @@ final class WorkerGuardServiceProvider extends ServiceProvider
     }
 
     /**
-     * Makes the configuration file publishable.
+     * Connects the guard when an Octane worker starts. Nothing runs outside Octane.
      */
-    public function boot(): void
+    public function boot(Dispatcher $events): void
     {
+        $events->listen(WorkerStarting::class, static function (WorkerStarting $event) use ($events): void {
+            // Octane copies the application for each request. The guard must come from the original,
+            // or it would be created again for every request.
+            (new OctaneLifecycle($event->app->make(WorkerGuard::class)))->subscribe($events);
+        });
+
         if ($this->app->runningInConsole()) {
             $this->publishes([
                 __DIR__ . '/../config/worker-guard.php' => $this->app->configPath('worker-guard.php'),
