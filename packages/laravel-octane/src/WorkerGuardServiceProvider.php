@@ -8,6 +8,7 @@ use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Octane\Events\WorkerStarting;
+use PHPWorkerGuard\LaravelOctane\Console\DiagnoseCommand;
 use PHPWorkerGuard\WorkerGuard;
 
 /**
@@ -40,6 +41,7 @@ final class WorkerGuardServiceProvider extends ServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
+            $this->commands([DiagnoseCommand::class]);
             $this->publishes([
                 __DIR__ . '/../config/worker-guard.php' => $this->app->configPath('worker-guard.php'),
             ], 'worker-guard-config');
