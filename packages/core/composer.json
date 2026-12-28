@@ -1,0 +1,27 @@
+{
+    "name": "php-worker-guard/core",
+    "description": "Framework-independent memory diagnostics and explicit state resetting for persistent PHP workers.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["worker", "memory", "memory-leak", "frankenphp", "octane", "long-running"],
+    "require": {
+        "php": "^8.2"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.5",
+        "psr/log": "^3.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "PHPWorkerGuard\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "PHPWorkerGuard\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

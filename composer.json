@@ -1,0 +1,72 @@
+{
+    "name": "php-worker-guard/monorepo",
+    "description": "Development monorepo for the PHP Worker Guard packages.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": "^8.2",
+        "php-worker-guard/core": "0.1.x-dev",
+        "php-worker-guard/frankenphp": "0.1.x-dev"
+    },
+    "require-dev": {
+        "ext-curl": "*",
+        "laravel/pint": "^1.24",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^11.5",
+        "psr/log": "^3.0"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "packages/core",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "php-worker-guard/core": "0.1.x-dev"
+                }
+            }
+        },
+        {
+            "type": "path",
+            "url": "packages/frankenphp",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "php-worker-guard/frankenphp": "0.1.x-dev"
+                }
+            }
+        }
+    ],
+    "autoload-dev": {
+        "psr-4": {
+            "PHPWorkerGuard\\Tests\\": "packages/core/tests/",
+            "PHPWorkerGuard\\FrankenPHP\\Tests\\": "packages/frankenphp/tests/"
+        }
+    },
+    "scripts": {
+        "format": "pint",
+        "format:check": "pint --test",
+        "analyse": "phpstan analyse --no-progress",
+        "test": [
+            "phpunit -c packages/core/phpunit.xml --bootstrap vendor/autoload.php",
+            "phpunit -c packages/frankenphp/phpunit.xml --bootstrap vendor/autoload.php --testsuite Unit"
+        ],
+        "ci": [
+            "@composer validate --strict",
+            "@composer validate --strict packages/core/composer.json",
+            "@composer validate --strict packages/frankenphp/composer.json",
+            "@format:check",
+            "@analyse",
+            "@test"
+        ],
+        "test:runtime": "phpunit -c packages/frankenphp/phpunit.xml --bootstrap vendor/autoload.php --testsuite Runtime"
+    },
+    "config": {
+        "platform": {
+            "php": "8.2.0"
+        },
+        "sort-packages": true
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

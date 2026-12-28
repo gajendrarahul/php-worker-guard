@@ -1,0 +1,6 @@
+Name:	php
+VmPeak:	   90000 kB
+VmHWM:	   30000 kB
+VmRSS:	   21504 kB
+RssAnon:	   10000 kB
+Threads:	4

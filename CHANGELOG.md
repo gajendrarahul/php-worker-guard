@@ -1,0 +1,12 @@
+# Changelog
+
+## Unreleased
+
+### Added
+
+- Core contracts, DTOs, enums and exceptions (Milestone 1).
+- `PhpMemoryProvider`, `PhpPeakMemoryResetter`, optional `LinuxRssReader` and bounded `MemoryHistory` (Milestone 2).
+- `PrioritizedStateResetterRegistry` and `MonotonicClock` (Milestone 3).
+- `WorkerGuard` entry point, request lifecycle, worker context, configuration, events and reporting (Milestone 4).
+- `ThresholdMemoryAnalyzer`, `MemoryStatistics`, worker statistics, and options for thresholds and the analyzed metric (Milestone 5).
+- `php-worker-guard/frankenphp`: adapter for FrankenPHP worker mode, tested against real servers (Milestone 6).

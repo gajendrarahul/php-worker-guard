@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PHPWorkerGuard\Memory\Monitoring;
+
+use Countable;
+use PHPWorkerGuard\DTO\MemorySample;
+use PHPWorkerGuard\Exceptions\InvalidValue;
+
+/**
+ * Keeps the most recent memory samples of one worker, up to a fixed number.
+ *
+ * Create one per worker instance. Sharing one between workers would mix their measurements.
+ */
+final class MemoryHistory implements Countable
+{
+    /** @var list<MemorySample> */
+    private array $samples = [];
+
+    /**
+     * @param int $capacity How many samples to keep. The oldest is dropped when a new one does not fit.
+     *
+     * @throws InvalidValue When the capacity is below 1.
+     */
+    public function __construct(private readonly int $capacity)
+    {
+        if ($capacity < 1) {
+            throw InvalidValue::belowMinimum('capacity', 1, $capacity);
+        }
+    }
+
+    /**
+     * Adds the sample of the request that just finished.
+     */
+    public function record(MemorySample $sample): void
+    {
+        if (count($this->samples) === $this->capacity) {
+            array_shift($this->samples);
+        }
+
+        $this->samples[] = $sample;
+    }
+
+    /**
+     * Returns the kept samples, oldest first.
+     *
+     * @return list<MemorySample>
+     */
+    public function samples(): array
+    {
+        return $this->samples;
+    }
+
+    /**
+     * Returns how many samples are kept now.
+     */
+    public function count(): int
+    {
+        return count($this->samples);
+    }
+}
