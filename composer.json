@@ -66,6 +66,7 @@
             "phpunit -c packages/frankenphp/phpunit.xml --bootstrap vendor/autoload.php --testsuite Unit",
             "phpunit -c packages/laravel-octane/phpunit.xml --bootstrap vendor/autoload.php --testsuite Feature"
         ],
+        "benchmark": "php benchmarks/run.php",
         "ci": [
             "@composer validate --strict",
             "@composer validate --strict packages/core/composer.json",

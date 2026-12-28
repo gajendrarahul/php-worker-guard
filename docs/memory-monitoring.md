@@ -41,4 +41,4 @@ Both can be negative. One positive delta is not a leak: caches, autoloading and 
 
 ## Cost
 
-Median time per snapshot on PHP 8.2 CLI under WSL2: about 0.3 µs, or about 5 µs with RSS. This was a quick local measurement, not the full benchmark planned for release.
+Median time per snapshot on PHP 8.2 CLI under WSL2: about 0.3 µs, or about 5 µs with RSS. See [performance](performance.md) for the cost of a whole request.
