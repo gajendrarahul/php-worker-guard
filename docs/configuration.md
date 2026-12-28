@@ -32,10 +32,10 @@ These are the defaults. The thresholds are starting points, so adjust them to yo
 - `enabled`: `false` turns off everything, **including the resetters**. Only the lifecycle order is still checked.
 - `monitoring.enabled`: `false` stops memory readings. Resetters still run.
 - `monitoring.memory_metric`: the metric to analyze: `used`, `allocated` or `rss`. `rss` needs Linux and covers the whole process, including other worker threads. If it cannot be read, the analysis has a `sampleCount` of 0.
-- `monitoring.sample_size`: how many requests the history keeps and the analysis covers. At least 8.
+- `monitoring.sample_size`: how many recent requests the guard remembers one by one. At least 8.
 - `monitoring.warning_threshold`: bytes one request may need at its peak before it causes a warning. Not above `critical_threshold`.
 - `monitoring.critical_threshold`: bytes one request may need, or a worker may gain, before it is critical.
-- `monitoring.growth_threshold`: bytes of sustained growth within the history that cause a warning.
+- `monitoring.growth_threshold`: bytes of sustained growth, in recent requests or over the worker's life, that cause a warning.
 - `monitoring.consecutive_samples`: how many requests in a row must keep memory to be noted. From 2 to `sample_size`.
 - `resetters.enabled`: `false` leaves application state in place between requests.
 - `resetters.stop_on_failure`: see [state resetters](state-resetters.md).

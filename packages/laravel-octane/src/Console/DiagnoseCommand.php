@@ -53,8 +53,8 @@ final class DiagnoseCommand extends Command
         );
         $this->components->twoColumnDetail('Growth warning', $this->mebibytes($config->growthThresholdBytes));
         $this->components->twoColumnDetail(
-            'Smallest steady leak found',
-            sprintf('about %.1f KiB per request', $config->growthThresholdBytes / (0.75 * $config->sampleSize) / 1024),
+            'Steady leak found after growing',
+            'about ' . $this->mebibytes((int) round($config->growthThresholdBytes / 0.75)),
         );
         $this->components->twoColumnDetail('Resetters', $this->state($config->resettersEnabled));
 

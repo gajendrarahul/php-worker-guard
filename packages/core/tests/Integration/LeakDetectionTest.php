@@ -39,6 +39,22 @@ final class LeakDetectionTest extends TestCase
         self::assertContains(MemoryPattern::SustainedGrowth, $report->analysis->patterns);
     }
 
+    public function testDetectsALeakTooSlowForTheRecentRequests(): void
+    {
+        // About 240 KiB within the 20 remembered requests, and the limit is 512 KiB.
+        $leak = function (): void {
+            $this->remember(16);
+        };
+
+        self::assertSame(Severity::Healthy, $this->serve(self::guard(), $leak, 25)->analysis?->severity);
+
+        $analysis = $this->serve(self::guard(), $leak, 150)->analysis;
+
+        self::assertSame(Severity::Warning, $analysis?->severity);
+        self::assertContains(MemoryPattern::SustainedGrowth, $analysis->patterns);
+        self::assertGreaterThan(100, $analysis->growthRequests);
+    }
+
     public function testStaysHealthyWhenAResetterClearsTheService(): void
     {
         $guard = self::guard();
@@ -76,13 +92,13 @@ final class LeakDetectionTest extends TestCase
     /**
      * @param Closure(): void $application
      */
-    private function serve(WorkerGuard $guard, Closure $application): RequestMemoryReport
+    private function serve(WorkerGuard $guard, Closure $application, int $requests = 40): RequestMemoryReport
     {
         $guard->lifecycle()->beginRequest();
         $application();
         $report = $guard->lifecycle()->endRequest();
 
-        for ($request = 2; $request <= 40; $request++) {
+        for ($request = 2; $request <= $requests; $request++) {
             $guard->lifecycle()->beginRequest();
             $application();
             $report = $guard->lifecycle()->endRequest();

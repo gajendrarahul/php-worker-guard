@@ -36,18 +36,21 @@ final class MemoryHistoryTest extends TestCase
         ));
     }
 
-    public function testReleasesDroppedSamples(): void
+    public function testReleasesAllButTheRecentSamplesAndLowPoints(): void
     {
-        $history = new MemoryHistory(1);
-        $sample = self::sample(1);
-        $reference = WeakReference::create($sample);
-        $history->record($sample);
-        unset($sample);
-        self::assertNotNull($reference->get());
+        $history = new MemoryHistory(3);
+        $references = [];
 
-        $history->record(self::sample(2));
+        foreach (range(1, 1000) as $number) {
+            $sample = self::sample($number);
+            $references[] = WeakReference::create($sample);
+            $history->record($sample);
+            unset($sample);
+        }
 
-        self::assertNull($reference->get());
+        $alive = array_filter($references, static fn (WeakReference $sample): bool => $sample->get() !== null);
+
+        self::assertLessThanOrEqual(3 + 32, count($alive));
     }
 
     public function testHistoriesDoNotShareSamples(): void

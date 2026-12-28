@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace PHPWorkerGuard\Memory\Monitoring;
 
 use Countable;
+use PHPWorkerGuard\DTO\MemoryMetric;
 use PHPWorkerGuard\DTO\MemorySample;
 use PHPWorkerGuard\Exceptions\InvalidValue;
 
 /**
- * Keeps the most recent memory samples of one worker, up to a fixed number.
+ * Keeps the most recent memory samples of one worker, up to a fixed number, and the low points of its whole life.
  *
  * Create one per worker instance. Sharing one between workers would mix their measurements.
  */
@@ -18,16 +19,21 @@ final class MemoryHistory implements Countable
     /** @var list<MemorySample> */
     private array $samples = [];
 
+    private readonly MemoryTrend $trend;
+
     /**
-     * @param int $capacity How many samples to keep. The oldest is dropped when a new one does not fit.
+     * @param int          $capacity How many samples to keep. The oldest is dropped when a new one does not fit.
+     * @param MemoryMetric $metric   The metric whose low points are kept.
      *
      * @throws InvalidValue When the capacity is below 1.
      */
-    public function __construct(private readonly int $capacity)
+    public function __construct(private readonly int $capacity, MemoryMetric $metric = MemoryMetric::Used)
     {
         if ($capacity < 1) {
             throw InvalidValue::belowMinimum('capacity', 1, $capacity);
         }
+
+        $this->trend = new MemoryTrend($metric);
     }
 
     /**
@@ -40,6 +46,17 @@ final class MemoryHistory implements Countable
         }
 
         $this->samples[] = $sample;
+        $this->trend->record($sample);
+    }
+
+    /**
+     * Returns the samples with the least memory from equal parts of the worker's life, oldest first.
+     *
+     * @return list<MemorySample>
+     */
+    public function lowPoints(): array
+    {
+        return $this->trend->lowPoints();
     }
 
     /**

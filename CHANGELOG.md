@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- Slow leaks were never reported, however much memory they took in total. The guard now follows each worker's whole life.
+
 ## 0.1.0 - 2026-12-28
 
 ### Added

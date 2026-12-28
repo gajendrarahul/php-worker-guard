@@ -21,7 +21,7 @@ final class DiagnoseCommandTest extends TestCase
         self::assertSame(0, $status);
         self::assertMatchesRegularExpression('/1\. cart.*2\. tenant/s', $output);
         self::assertStringContainsString('10.0 MiB / 50.0 MiB', $output);
-        self::assertStringContainsString('about 819.2 KiB per request', $output);
+        self::assertStringContainsString('about 40.0 MiB', $output);
         self::assertStringNotContainsString('WARN', $output);
     }
 

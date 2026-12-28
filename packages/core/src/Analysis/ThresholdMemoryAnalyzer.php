@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PHPWorkerGuard\Analysis;
 
 use PHPWorkerGuard\Configuration\WorkerGuardConfig;
-use PHPWorkerGuard\Contracts\MemoryAnalyzer;
+use PHPWorkerGuard\Contracts\LongTermAnalyzer;
 use PHPWorkerGuard\DTO\MemoryAnalysis;
 use PHPWorkerGuard\DTO\MemoryMetric;
 use PHPWorkerGuard\DTO\MemoryPattern;
@@ -18,7 +18,7 @@ use PHPWorkerGuard\Memory\Metrics\MemoryStatistics;
  *
  * A pattern is a reason to investigate, not proof of a leak.
  */
-final readonly class ThresholdMemoryAnalyzer implements MemoryAnalyzer
+final readonly class ThresholdMemoryAnalyzer implements LongTermAnalyzer
 {
     /**
      * Creates an analyzer that uses the thresholds and metric of the configuration.
@@ -42,6 +42,7 @@ final readonly class ThresholdMemoryAnalyzer implements MemoryAnalyzer
         $patterns = [];
         $warning = false;
         $critical = false;
+        $growth = null;
 
         $requestBytes = $samples === [] ? 0 : $this->requestBytes($samples[count($samples) - 1]);
 
@@ -57,6 +58,7 @@ final readonly class ThresholdMemoryAnalyzer implements MemoryAnalyzer
         ) {
             $patterns[] = MemoryPattern::SustainedGrowth;
             $warning = true;
+            $growth = $statistics->sustainedGrowthBytes;
             $critical = $critical || $statistics->sustainedGrowthBytes >= $this->config->criticalThresholdBytes;
         }
 
@@ -64,6 +66,7 @@ final readonly class ThresholdMemoryAnalyzer implements MemoryAnalyzer
         if ($allocated->sustainedGrowthBytes >= $this->growthLimit($allocated)) {
             $patterns[] = MemoryPattern::PersistentAllocatedGrowth;
             $warning = true;
+            $growth ??= $allocated->sustainedGrowthBytes;
         }
 
         // Small positive deltas are normal while caches fill, so this pattern does not raise the severity.
@@ -81,7 +84,44 @@ final readonly class ThresholdMemoryAnalyzer implements MemoryAnalyzer
             $statistics->sampleCount,
             $statistics->netGrowthBytes,
             $patterns,
+            $growth,
+            $growth === null ? null : $this->requestsCovered($samples),
         );
+    }
+
+    /**
+     * Reports growth that is spread over more requests than the recent ones.
+     */
+    public function analyzeLongTerm(MemoryAnalysis $recent, MemorySample ...$lowPoints): MemoryAnalysis
+    {
+        $lowPoints = array_values($lowPoints);
+        $growth = MemoryStatistics::of($recent->metric, $lowPoints)->sustainedGrowthBytes;
+
+        if ($growth < $this->config->growthThresholdBytes || $growth <= ($recent->growthBytes ?? 0)) {
+            return $recent;
+        }
+
+        $allocated = $recent->metric === MemoryMetric::Allocated;
+        $pattern = $allocated ? MemoryPattern::PersistentAllocatedGrowth : MemoryPattern::SustainedGrowth;
+        $critical = !$allocated && $growth >= $this->config->criticalThresholdBytes;
+
+        return new MemoryAnalysis(
+            $critical || $recent->severity === Severity::Critical ? Severity::Critical : Severity::Warning,
+            $recent->metric,
+            $recent->sampleCount,
+            $recent->netGrowthBytes,
+            in_array($pattern, $recent->patterns, true) ? $recent->patterns : [...$recent->patterns, $pattern],
+            $growth,
+            $this->requestsCovered($lowPoints),
+        );
+    }
+
+    /**
+     * @param list<MemorySample> $samples
+     */
+    private function requestsCovered(array $samples): int
+    {
+        return $samples === [] ? 0 : $samples[count($samples) - 1]->requestNumber - $samples[0]->requestNumber + 1;
     }
 
     /**

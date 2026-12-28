@@ -63,7 +63,7 @@ final readonly class WorkerGuard
             $workerId ?? 'worker-' . bin2hex(random_bytes(8)),
             $config,
             new PrioritizedStateResetterRegistry($clock, $config->stopOnResetterFailure),
-            new MemoryHistory($config->sampleSize),
+            new MemoryHistory($config->sampleSize, $config->memoryMetric),
         );
 
         $memory ??= new PhpMemoryProvider(

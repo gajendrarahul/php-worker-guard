@@ -166,6 +166,70 @@ final class ThresholdMemoryAnalyzerTest extends TestCase
     }
 
     /**
+     * @param list<int> $lowPoints
+     */
+    #[DataProvider('lives')]
+    public function testJudgesGrowthOverTheWholeLife(array $lowPoints, Severity $severity, ?int $growth): void
+    {
+        $analysis = self::analyzeLongTerm(Samples::fromLevels($lowPoints));
+
+        self::assertSame($severity, $analysis->severity);
+        self::assertSame($growth === null ? [] : [MemoryPattern::SustainedGrowth], $analysis->patterns);
+        self::assertSame($growth, $analysis->growthBytes);
+        self::assertSame($growth === null ? null : 8, $analysis->growthRequests);
+    }
+
+    /**
+     * @return iterable<string, array{list<int>, Severity, ?int}>
+     */
+    public static function lives(): iterable
+    {
+        yield 'no low points' => [[], Severity::Healthy, null];
+        yield 'level' => [array_fill(0, 8, 9_000), Severity::Healthy, null];
+        yield 'warmed up, then level' => [[0, 2_000, 4_000, 5_000, 6_000, 6_000, 6_000, 6_000], Severity::Healthy, null];
+        yield 'just below the limit' => [range(0, 2_331, 333), Severity::Healthy, null];
+        yield 'slow leak' => [range(0, 2_800, 400), Severity::Warning, 2_400];
+        yield 'critical in total' => [range(0, 7_000, 1_000), Severity::Critical, 6_000];
+    }
+
+    public function testKeepsWhatTheRecentRequestsShowed(): void
+    {
+        $recent = self::analyze([Samples::withPeak(9_000)]);
+        $lowPoints = Samples::fromLevels(range(0, 2_800, 400));
+
+        $analysis = (new ThresholdMemoryAnalyzer(self::config()))->analyzeLongTerm($recent, ...$lowPoints);
+
+        self::assertSame(Severity::Critical, $analysis->severity);
+        self::assertSame(
+            [MemoryPattern::AbnormalRequestAllocation, MemoryPattern::SustainedGrowth],
+            $analysis->patterns,
+        );
+    }
+
+    public function testReservedMemoryAloneIsNeverCriticalOverTheWholeLife(): void
+    {
+        $levels = range(1_000_000, 1_070_000, 10_000);
+        $samples = Samples::fromLevels(array_fill(0, 8, 0), $levels);
+
+        $analysis = self::analyzeLongTerm($samples, MemoryMetric::Allocated);
+
+        self::assertSame(Severity::Warning, $analysis->severity);
+        self::assertSame([MemoryPattern::PersistentAllocatedGrowth], $analysis->patterns);
+    }
+
+    /**
+     * @param list<MemorySample> $lowPoints
+     */
+    private static function analyzeLongTerm(
+        array $lowPoints,
+        MemoryMetric $metric = MemoryMetric::Used,
+    ): MemoryAnalysis {
+        $recent = new MemoryAnalysis(Severity::Healthy, $metric, 8, 0);
+
+        return (new ThresholdMemoryAnalyzer(self::config($metric)))->analyzeLongTerm($recent, ...$lowPoints);
+    }
+
+    /**
      * @param list<MemorySample> $samples
      */
     private static function analyze(
@@ -173,7 +237,14 @@ final class ThresholdMemoryAnalyzerTest extends TestCase
         MemoryMetric $metric = MemoryMetric::Used,
         int $sampleSize = 8,
     ): MemoryAnalysis {
-        $config = new WorkerGuardConfig(
+        return (new ThresholdMemoryAnalyzer(self::config($metric, $sampleSize)))->analyze(...$samples);
+    }
+
+    private static function config(
+        MemoryMetric $metric = MemoryMetric::Used,
+        int $sampleSize = 8,
+    ): WorkerGuardConfig {
+        return new WorkerGuardConfig(
             sampleSize: $sampleSize,
             memoryMetric: $metric,
             warningThresholdBytes: 1_000,
@@ -181,7 +252,5 @@ final class ThresholdMemoryAnalyzerTest extends TestCase
             growthThresholdBytes: 2_000,
             consecutiveSamples: 3,
         );
-
-        return (new ThresholdMemoryAnalyzer($config))->analyze(...$samples);
     }
 }

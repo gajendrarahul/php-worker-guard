@@ -24,7 +24,8 @@ final readonly class WorkerGuardConfig
      * @param int          $warningThresholdBytes  Memory one request may need before it causes a warning.
      * @param int          $criticalThresholdBytes Memory one request may need, or a worker may gain, before it is
      *                                             critical.
-     * @param int          $growthThresholdBytes   Sustained growth within the history that causes a warning.
+     * @param int          $growthThresholdBytes   Sustained growth, in recent requests or over the worker's
+     *                                             life, that causes a warning.
      * @param int          $consecutiveSamples     How many positive deltas in a row are reported as a pattern.
      *
      * @throws InvalidConfiguration When a number is out of range or two options contradict each other.

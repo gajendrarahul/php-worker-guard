@@ -8,6 +8,7 @@ use Closure;
 use PHPWorkerGuard\Contracts\Clock;
 use PHPWorkerGuard\Contracts\DiagnosticReporter;
 use PHPWorkerGuard\Contracts\EventSubscriber;
+use PHPWorkerGuard\Contracts\LongTermAnalyzer;
 use PHPWorkerGuard\Contracts\MemoryAnalyzer;
 use PHPWorkerGuard\Contracts\RequestLifecycle;
 use PHPWorkerGuard\DTO\GuardFailure;
@@ -171,10 +172,15 @@ final class WorkerRequestLifecycle implements RequestLifecycle
         $this->context->history->record($sample);
         $analyzer = $this->analyzer;
 
-        return $analyzer === null ? null : $this->attempt(
-            'analyzer',
-            fn (): MemoryAnalysis => $analyzer->analyze(...$this->context->history->samples()),
-        );
+        return $analyzer === null ? null : $this->attempt('analyzer', function () use ($analyzer): MemoryAnalysis {
+            $recent = $analyzer->analyze(...$this->context->history->samples());
+
+            // Before the history is full, warming up looks the same as a slow leak.
+            return $analyzer instanceof LongTermAnalyzer
+                && count($this->context->history) === $this->context->config->sampleSize
+                    ? $analyzer->analyzeLongTerm($recent, ...$this->context->history->lowPoints())
+                    : $recent;
+        });
     }
 
     private function report(
