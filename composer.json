@@ -75,7 +75,10 @@
             "@analyse",
             "@test"
         ],
-        "test:runtime": "phpunit -c packages/frankenphp/phpunit.xml --bootstrap vendor/autoload.php --testsuite Runtime"
+        "test:runtime": [
+            "phpunit -c packages/frankenphp/phpunit.xml --bootstrap vendor/autoload.php --testsuite Runtime",
+            "phpunit -c packages/laravel-octane/phpunit.xml --bootstrap vendor/autoload.php --testsuite Runtime"
+        ]
     },
     "config": {
         "platform": {

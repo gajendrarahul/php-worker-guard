@@ -21,10 +21,10 @@ final readonly class DockerServer
      *
      * @param array<string, string> $environment
      * @param list<string>          $command     Replaces the image's own command when not empty.
+     * @param string|null           $image       Uses the FrankenPHP image when null.
      */
-    public static function start(string $path, array $environment, array $command = []): self
+    public static function start(string $path, array $environment, array $command = [], ?string $image = null): self
     {
-        $image = getenv('FRANKENPHP_IMAGE');
         $variables = [];
 
         foreach ($environment as $name => $value) {
@@ -37,7 +37,7 @@ final readonly class DockerServer
             '--publish=127.0.0.1::80',
             '--volume=' . dirname(__DIR__, 2) . ':/repo:ro',
             ...$variables,
-            ...[is_string($image) && $image !== '' ? $image : 'dunglas/frankenphp:1-php8.2'],
+            ...[$image ?? self::baseImage()],
             ...$command,
         );
         $server = new self($container, 'http://' . self::docker('port', $container, '80/tcp') . $path);
@@ -50,6 +50,10 @@ final readonly class DockerServer
                 return $server;
             }
 
+            if (self::docker('inspect', '--format={{.State.Running}}', $container) !== 'true') {
+                break;
+            }
+
             usleep(100_000);
         }
 
@@ -57,6 +61,21 @@ final readonly class DockerServer
         $server->stop();
 
         throw new RuntimeException('The server did not start: ' . $logs);
+    }
+
+    /**
+     * Builds an image on top of the FrankenPHP image, passed as the build argument BASE, and returns its ID.
+     * Docker reuses the result of earlier builds.
+     */
+    public static function build(string $dockerfile): string
+    {
+        return self::docker(
+            'build',
+            '--quiet',
+            '--build-arg=BASE=' . self::baseImage(),
+            '--file=' . $dockerfile,
+            dirname($dockerfile),
+        );
     }
 
     public static function isAvailable(): bool
@@ -69,6 +88,16 @@ final readonly class DockerServer
     public function logs(): string
     {
         return (string) shell_exec('docker logs ' . escapeshellarg($this->container) . ' 2>&1');
+    }
+
+    /**
+     * Returns the content of a file inside the container.
+     */
+    public function read(string $path): string
+    {
+        return (string) shell_exec(
+            'docker exec ' . escapeshellarg($this->container) . ' cat ' . escapeshellarg($path) . ' 2>&1',
+        );
     }
 
     public function stop(): void
@@ -126,6 +155,13 @@ final readonly class DockerServer
         curl_setopt_array($handle, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20]);
 
         return $handle;
+    }
+
+    private static function baseImage(): string
+    {
+        $image = getenv('FRANKENPHP_IMAGE');
+
+        return is_string($image) && $image !== '' ? $image : 'dunglas/frankenphp:1-php8.2';
     }
 
     private static function docker(string ...$arguments): string
