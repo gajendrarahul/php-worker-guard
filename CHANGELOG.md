@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-28
+
 ### Added
 
 - Core contracts, DTOs, enums and exceptions (Milestone 1).
