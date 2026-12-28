@@ -36,6 +36,13 @@ interface StateResetterRegistry
     public function has(string $name): bool;
 
     /**
+     * Returns the names of the registered resetters in the order they will run.
+     *
+     * @return list<string>
+     */
+    public function names(): array;
+
+    /**
      * Runs the registered resetters and reports on every one of them.
      *
      * Exceptions thrown by resetters are recorded in the report, never thrown from here.

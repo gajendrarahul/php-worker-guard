@@ -409,6 +409,11 @@ final class WorkerRequestLifecycleTest extends TestCase
                 return false;
             }
 
+            public function names(): array
+            {
+                return [];
+            }
+
             public function resetAll(ResetContext $context): ResetReport
             {
                 throw new RuntimeException();

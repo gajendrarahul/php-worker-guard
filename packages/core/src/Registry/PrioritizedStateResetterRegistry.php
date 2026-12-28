@@ -85,7 +85,17 @@ final class PrioritizedStateResetterRegistry implements StateResetterRegistry
      */
     public function has(string $name): bool
     {
-        return in_array($name, array_column($this->entries, 'name'), true);
+        return in_array($name, $this->names(), true);
+    }
+
+    /**
+     * Returns the names of the registered resetters in the order they will run.
+     *
+     * @return list<string>
+     */
+    public function names(): array
+    {
+        return array_column($this->entries, 'name');
     }
 
     /**

@@ -45,7 +45,8 @@ final class PrioritizedStateResetterRegistryTest extends TestCase
         $this->registry->register('tie-2', self::noop());
         $this->registry->register('tie-3', self::noop());
 
-        self::assertSame(['high', 'tie-1', 'tie-2', 'tie-3', 'low'], $this->namesRun());
+        self::assertSame(['high', 'tie-1', 'tie-2', 'tie-3', 'low'], $this->registry->names());
+        self::assertSame($this->registry->names(), $this->namesRun());
     }
 
     public function testResetterRegisteredAgainMovesBehindItsTies(): void
