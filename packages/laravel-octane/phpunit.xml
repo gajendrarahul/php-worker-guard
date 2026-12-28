@@ -18,7 +18,8 @@
             <directory>tests/Runtime</directory>
         </testsuite>
     </testsuites>
-    <source>
+    <!-- Deprecations inside Laravel are not ours to fix. The TestCase class fails on those in src. -->
+    <source ignoreIndirectDeprecations="true">
         <include>
             <directory>src</directory>
         </include>
