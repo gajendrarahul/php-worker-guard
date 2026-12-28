@@ -24,7 +24,15 @@ try {
 
 Documentation: [lifecycle](docs/lifecycle.md), [configuration](docs/configuration.md), [state resetters](docs/state-resetters.md), [leak detection](docs/leak-detection.md), [memory monitoring](docs/memory-monitoring.md), [FrankenPHP](docs/frankenphp.md), [Laravel Octane](docs/laravel-octane.md), [performance](docs/performance.md). Runnable examples are in [`examples`](examples).
 
-The packages are not on Packagist yet.
+## Installation
+
+Install the one package that fits your application. The adapters bring the core with them.
+
+```bash
+composer require php-worker-guard/laravel-octane  # Laravel Octane
+composer require php-worker-guard/frankenphp      # FrankenPHP without Octane
+composer require php-worker-guard/core            # any other worker
+```
 
 ## Packages
 

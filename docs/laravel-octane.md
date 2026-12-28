@@ -6,6 +6,10 @@ It requires Laravel 12 or 13 and Octane 2.27 or newer. Older Octane versions hav
 
 ## Setup
 
+```bash
+composer require php-worker-guard/laravel-octane
+```
+
 Laravel discovers the service provider by itself. Publish the configuration to change it:
 
 ```bash
