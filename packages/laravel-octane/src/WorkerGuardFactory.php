@@ -112,13 +112,16 @@ final readonly class WorkerGuardFactory
             return [];
         }
 
-        // The channel is looked up for each entry, because Laravel may replace it between requests.
         $app = $this->app;
 
         return [new LogReporter(
             static function (string $level, string $message, array $context) use ($app, $channel, $healthy): void {
                 if ($healthy || $level !== 'debug') {
-                    $app->make(LogManager::class)->channel($channel)->log($level, $message, $context);
+                    // Octane points the log manager at the copy it made for the request, and has emptied
+                    // that copy by now. Octane sets it again when the next request arrives.
+                    $log = $app->make(LogManager::class);
+                    $log->setApplication($app);
+                    $log->channel($channel)->log($level, $message, $context);
                 }
             },
         )];

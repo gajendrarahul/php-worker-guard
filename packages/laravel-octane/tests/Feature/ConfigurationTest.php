@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PHPWorkerGuard\LaravelOctane\Tests\Feature;
 
+use Illuminate\Log\LogManager;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Monolog\Handler\TestHandler;
@@ -115,6 +116,10 @@ final class ConfigurationTest extends TestCase
         RecordingResetter::$fails = $failing;
 
         $this->guard()->lifecycle()->beginRequest();
+        // Octane leaves the log manager with an emptied application after each request.
+        $sandbox = clone $this->application();
+        $sandbox->flush();
+        $this->application()->make(LogManager::class)->setApplication($sandbox);
         $report = $this->guard()->lifecycle()->endRequest();
 
         self::assertSame([], $report->guardFailures);
