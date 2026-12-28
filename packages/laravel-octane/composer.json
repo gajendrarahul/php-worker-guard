@@ -1,0 +1,40 @@
+{
+    "name": "php-worker-guard/laravel-octane",
+    "description": "Runs PHP Worker Guard around every request of a Laravel Octane worker.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["laravel", "octane", "worker", "memory", "memory-leak"],
+    "require": {
+        "php": "^8.2",
+        "illuminate/console": "^12.0 || ^13.0",
+        "illuminate/contracts": "^12.0 || ^13.0",
+        "illuminate/log": "^12.0 || ^13.0",
+        "illuminate/support": "^12.0 || ^13.0",
+        "laravel/octane": "^2.24",
+        "php-worker-guard/core": "^0.1"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^10.0 || ^11.0",
+        "phpunit/phpunit": "^11.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "PHPWorkerGuard\\LaravelOctane\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "PHPWorkerGuard\\LaravelOctane\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "PHPWorkerGuard\\LaravelOctane\\WorkerGuardServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

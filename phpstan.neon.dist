@@ -8,5 +8,8 @@ parameters:
         - packages/core/tests
         - packages/frankenphp/src
         - packages/frankenphp/tests
+        - packages/laravel-octane/config
+        - packages/laravel-octane/src
+        - packages/laravel-octane/tests
         - examples
         - tests

@@ -6,11 +6,13 @@
     "require": {
         "php": "^8.2",
         "php-worker-guard/core": "0.1.x-dev",
-        "php-worker-guard/frankenphp": "0.1.x-dev"
+        "php-worker-guard/frankenphp": "0.1.x-dev",
+        "php-worker-guard/laravel-octane": "0.1.x-dev"
     },
     "require-dev": {
         "ext-curl": "*",
         "laravel/pint": "^1.24",
+        "orchestra/testbench": "^10.0",
         "phpstan/phpstan": "^2.1",
         "phpunit/phpunit": "^11.5",
         "psr/log": "^3.0"
@@ -35,13 +37,24 @@
                     "php-worker-guard/frankenphp": "0.1.x-dev"
                 }
             }
+        },
+        {
+            "type": "path",
+            "url": "packages/laravel-octane",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "php-worker-guard/laravel-octane": "0.1.x-dev"
+                }
+            }
         }
     ],
     "autoload-dev": {
         "psr-4": {
             "PHPWorkerGuard\\Tests\\": "packages/core/tests/",
             "PHPWorkerGuard\\TestSupport\\": "tests/Support/",
-            "PHPWorkerGuard\\FrankenPHP\\Tests\\": "packages/frankenphp/tests/"
+            "PHPWorkerGuard\\FrankenPHP\\Tests\\": "packages/frankenphp/tests/",
+            "PHPWorkerGuard\\LaravelOctane\\Tests\\": "packages/laravel-octane/tests/"
         }
     },
     "scripts": {
@@ -50,12 +63,14 @@
         "analyse": "phpstan analyse --no-progress",
         "test": [
             "phpunit -c packages/core/phpunit.xml --bootstrap vendor/autoload.php",
-            "phpunit -c packages/frankenphp/phpunit.xml --bootstrap vendor/autoload.php --testsuite Unit"
+            "phpunit -c packages/frankenphp/phpunit.xml --bootstrap vendor/autoload.php --testsuite Unit",
+            "phpunit -c packages/laravel-octane/phpunit.xml --bootstrap vendor/autoload.php --testsuite Feature"
         ],
         "ci": [
             "@composer validate --strict",
             "@composer validate --strict packages/core/composer.json",
             "@composer validate --strict packages/frankenphp/composer.json",
+            "@composer validate --strict packages/laravel-octane/composer.json",
             "@format:check",
             "@analyse",
             "@test"
