@@ -2,7 +2,7 @@
 
 Memory diagnostics and explicit state resetting for persistent PHP workers.
 
-**Status: early development, not ready for production.** The core works in plain PHP: it measures memory, runs state resetters, looks for memory growth and reports on each request. The [FrankenPHP adapter](docs/frankenphp.md) is tested against a real server. The Laravel Octane integration does not exist yet.
+**Status: early development, not ready for production.** The core works in plain PHP: it measures memory, runs state resetters, looks for memory growth and reports on each request. The [FrankenPHP](docs/frankenphp.md) and [Laravel Octane](docs/laravel-octane.md) adapters are tested against real servers.
 
 ```php
 use PHPWorkerGuard\Reporting\LogReporter;
@@ -22,12 +22,13 @@ try {
 }
 ```
 
-Documentation: [lifecycle](docs/lifecycle.md), [configuration](docs/configuration.md), [state resetters](docs/state-resetters.md), [leak detection](docs/leak-detection.md), [memory monitoring](docs/memory-monitoring.md), [FrankenPHP](docs/frankenphp.md).
+Documentation: [lifecycle](docs/lifecycle.md), [configuration](docs/configuration.md), [state resetters](docs/state-resetters.md), [leak detection](docs/leak-detection.md), [memory monitoring](docs/memory-monitoring.md), [FrankenPHP](docs/frankenphp.md), [Laravel Octane](docs/laravel-octane.md).
 
 ## Packages
 
 - `packages/core` (`php-worker-guard/core`): framework-independent core. Requires PHP 8.2+ and nothing else.
 - `packages/frankenphp` (`php-worker-guard/frankenphp`): adapter for FrankenPHP worker mode.
+- `packages/laravel-octane` (`php-worker-guard/laravel-octane`): adapter for Laravel Octane.
 
 ## Design rules
 
@@ -48,6 +49,6 @@ Documentation: [lifecycle](docs/lifecycle.md), [configuration](docs/configuratio
 ```bash
 composer install
 composer ci      # validate, code style, PHPStan, PHPUnit
-composer test:runtime  # tests against real FrankenPHP containers, needs Docker
+composer test:runtime  # tests against real servers, needs Docker
 composer format  # fix code style
 ```

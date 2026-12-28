@@ -1,6 +1,6 @@
 # FrankenPHP
 
-`php-worker-guard/frankenphp` runs the guard around each request of a [FrankenPHP worker](https://frankenphp.dev/docs/worker/). Do not use it with Laravel Octane, which needs its own adapter.
+`php-worker-guard/frankenphp` runs the guard around each request of a [FrankenPHP worker](https://frankenphp.dev/docs/worker/). Do not use it with Laravel Octane, which has [its own adapter](laravel-octane.md).
 
 ## Usage
 
