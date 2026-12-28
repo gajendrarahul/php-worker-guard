@@ -9,3 +9,4 @@ parameters:
         - packages/frankenphp/src
         - packages/frankenphp/tests
         - examples
+        - tests

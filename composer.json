@@ -40,6 +40,7 @@
     "autoload-dev": {
         "psr-4": {
             "PHPWorkerGuard\\Tests\\": "packages/core/tests/",
+            "PHPWorkerGuard\\TestSupport\\": "tests/Support/",
             "PHPWorkerGuard\\FrankenPHP\\Tests\\": "packages/frankenphp/tests/"
         }
     },

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PHPWorkerGuard\FrankenPHP\Tests\Runtime;
+namespace PHPWorkerGuard\TestSupport;
 
 use PHPUnit\Framework\Assert;
 

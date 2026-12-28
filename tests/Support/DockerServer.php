@@ -2,37 +2,45 @@
 
 declare(strict_types=1);
 
-namespace PHPWorkerGuard\FrankenPHP\Tests\Runtime;
+namespace PHPWorkerGuard\TestSupport;
 
 use CurlHandle;
 use RuntimeException;
 
 /**
- * A real FrankenPHP server in a Docker container, running the test worker.
+ * A real server in a Docker container based on the FrankenPHP image, with this repository mounted read-only at /repo.
  */
-final readonly class FrankenPhpServer
+final readonly class DockerServer
 {
     private function __construct(private string $container, private string $url)
     {
     }
 
-    public static function start(int $workers): self
+    /**
+     * Starts a container and waits until it answers on the given path. The server must listen on port 80.
+     *
+     * @param array<string, string> $environment
+     * @param list<string>          $command     Replaces the image's own command when not empty.
+     */
+    public static function start(string $path, array $environment, array $command = []): self
     {
         $image = getenv('FRANKENPHP_IMAGE');
-        $root = dirname(__DIR__, 4);
-        $fixtures = '/repo/packages/frankenphp/tests/Fixtures';
+        $variables = [];
+
+        foreach ($environment as $name => $value) {
+            $variables[] = "--env=$name=$value";
+        }
+
         $container = self::docker(
             'run',
             '--detach',
-            '--rm',
             '--publish=127.0.0.1::80',
-            "--volume=$root:/repo:ro",
-            '--env=SERVER_NAME=:80',
-            "--env=SERVER_ROOT=$fixtures",
-            "--env=FRANKENPHP_CONFIG=worker $fixtures/worker.php $workers",
-            is_string($image) && $image !== '' ? $image : 'dunglas/frankenphp:1-php8.2',
+            '--volume=' . dirname(__DIR__, 2) . ':/repo:ro',
+            ...$variables,
+            ...[is_string($image) && $image !== '' ? $image : 'dunglas/frankenphp:1-php8.2'],
+            ...$command,
         );
-        $server = new self($container, 'http://' . self::docker('port', $container, '80/tcp') . '/worker.php');
+        $server = new self($container, 'http://' . self::docker('port', $container, '80/tcp') . $path);
 
         for ($attempt = 0; $attempt < 100; $attempt++) {
             $handle = $server->handle([]);
@@ -45,10 +53,10 @@ final readonly class FrankenPhpServer
             usleep(100_000);
         }
 
-        $logs = shell_exec('docker logs ' . escapeshellarg($container) . ' 2>&1');
+        $logs = $server->logs();
         $server->stop();
 
-        throw new RuntimeException('FrankenPHP did not start: ' . $logs);
+        throw new RuntimeException('The server did not start: ' . $logs);
     }
 
     public static function isAvailable(): bool
@@ -56,6 +64,11 @@ final readonly class FrankenPhpServer
         exec('docker info 2>/dev/null', $output, $status);
 
         return $status === 0;
+    }
+
+    public function logs(): string
+    {
+        return (string) shell_exec('docker logs ' . escapeshellarg($this->container) . ' 2>&1');
     }
 
     public function stop(): void
