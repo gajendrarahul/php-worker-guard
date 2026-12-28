@@ -75,16 +75,24 @@ final class LeakDetectionTest extends TestCase
     public function testDoesNotMistakeUncollectedCyclesForALeak(): void
     {
         $guard = self::guard();
-        gc_collect_cycles();
 
         $this->serve($guard, static function (): void {
-            $first = new stdClass();
-            $first->self = $first;
-            $first->data = str_repeat('x', 64 * self::KIB);
+            self::createGarbage(64);
         }, 300);
 
         self::assertSame(0, $guard->context()->statistics->warnings());
         self::assertSame(0, $guard->context()->statistics->criticals());
+    }
+
+    public function testGarbageFromStartingTheWorkerDoesNotHideALeak(): void
+    {
+        self::createGarbage(4096);
+
+        $report = $this->serve(self::guard(), function (): void {
+            $this->remember(64);
+        }, 22);
+
+        self::assertSame(Severity::Warning, $report->analysis?->severity);
     }
 
     public function testAWorkerThatLeaksDoesNotCollectGarbageAfterEveryRequest(): void
@@ -116,6 +124,13 @@ final class LeakDetectionTest extends TestCase
 
         self::assertSame(0, $guard->context()->statistics->warnings());
         self::assertSame(0, $guard->context()->statistics->criticals());
+    }
+
+    private static function createGarbage(int $kibibytes): void
+    {
+        $cycle = new stdClass();
+        $cycle->self = $cycle;
+        $cycle->data = str_repeat('x', $kibibytes * self::KIB);
     }
 
     private function remember(int $kibibytes): void

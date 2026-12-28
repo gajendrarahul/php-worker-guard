@@ -79,6 +79,11 @@ final class WorkerRequestLifecycle implements RequestLifecycle
         $this->dispatch(new RequestStarted($this->context->workerId, $this->context->requestCount()));
 
         if ($this->context->config->monitoringEnabled) {
+            if ($this->context->requestCount() === 1) {
+                // Garbage from starting the worker would hide growth until PHP frees it.
+                $this->attempt('memory', gc_collect_cycles(...));
+            }
+
             $this->attempt('memory', $this->collector->start(...));
         }
 

@@ -23,7 +23,7 @@ Growth is judged once the worker has served `sample_size` requests, because unti
 
 ## Garbage that PHP has not freed yet
 
-Objects that refer to each other stay in memory until PHP's garbage collector runs, sometimes for hundreds of requests. Before the guard reports growth, it runs the collector and measures again, so this is not mistaken for a leak. It does so only when growth is suspected, after the response, and at most once per half of `sample_size` requests.
+Objects that refer to each other stay in memory until PHP's garbage collector runs, sometimes for hundreds of requests. Before the guard reports growth, it runs the collector and measures again, so this is not mistaken for a leak. It does so only when growth is suspected, after the response, and at most once per half of `sample_size` requests. It also runs the collector once before a worker's first request, so that garbage from starting the worker does not hide growth.
 
 ## When a leak is found
 
